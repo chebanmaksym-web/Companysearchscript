@@ -1,0 +1,34 @@
+# .env файли — не мають потрапляти в репозиторій
+.env
+.env.local
+.env.*.local
+
+# Але .env.example залишаємо в репозиторії
+!.env.example
+
+# Секретні файли Google
+credentials.json
+*.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+.venv/
+pip-log.txt
+pip-delete-this-directory.txt
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
