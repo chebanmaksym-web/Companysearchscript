@@ -14,13 +14,11 @@ SCOPES = ["https://www.googleapis.com/auth/spreadsheets", "https://www.googleapi
 # Змінні середовища (для Railway та локальної розробки)
 PERPLEXITY_API_KEY = os.getenv("PERPLEXITY_API_KEY")
 SPREADSHEET_NAME = os.getenv("SPREADSHEET_NAME")
+GOOGLE_SHEET_ID = os.getenv("GOOGLE_SHEET_ID")  # ID таблиці: частина URL після /spreadsheets/d/
 WORKSHEET_NAME = os.getenv("WORKSHEET_NAME")
 GOOGLE_CREDENTIALS_JSON = os.getenv("GOOGLE_CREDENTIALS_JSON")
 
 def connect_sheet():
-    if not SPREADSHEET_NAME or not WORKSHEET_NAME:
-        raise ValueError("Не задано SPREADSHEET_NAME або WORKSHEET_NAME у змінних середовища")
-    
     if not GOOGLE_CREDENTIALS_JSON:
         raise ValueError("Не задано GOOGLE_CREDENTIALS_JSON у змінних середовища. "
                          "Вставте вміст вашого credentials.json як JSON-рядок.")
@@ -30,11 +28,43 @@ def connect_sheet():
         json.loads(GOOGLE_CREDENTIALS_JSON), scopes=SCOPES
     )
     client = gspread.authorize(creds)
-    
-    # Відкриваємо таблицю та потрібний аркуш (вкладку)
-    spreadsheet = client.open(SPREADSHEET_NAME)
-    sheet = spreadsheet.worksheet(WORKSHEET_NAME)
-    return sheet
+
+    # Підключення до таблиці:
+    # 1) Якщо задано GOOGLE_SHEET_ID — використовуємо його (найнадійніший спосіб)
+    # 2) Інакше — шукаємо за назвою SPREADSHEET_NAME
+    if GOOGLE_SHEET_ID:
+        spreadsheet = client.open_by_key(GOOGLE_SHEET_ID)
+        print(f"Підключено до таблиці за ID: {GOOGLE_SHEET_ID}")
+    else:
+        if not SPREADSHEET_NAME:
+            raise ValueError("Не задано SPREADSHEET_NAME або GOOGLE_SHEET_ID у змінних середовища")
+        try:
+            spreadsheet = client.open(SPREADSHEET_NAME)
+            print(f"Підключено до таблиці за назвою: {SPREADSHEET_NAME}")
+        except gspread.SpreadsheetNotFound:
+            raise ValueError(
+                "Таблицю не знайдено. Перевірте:\n"
+                "1) Назва у змінній SPREADSHEET_NAME ТОЧНО збігається з назвою таблиці в Google Sheets\n"
+                "2) Сервісний акаунт доданий до таблиці як співавтор (Share -> додати email "
+                "сервісного акаунта -> Editor)\n"
+                "3) Або вкажіть GOOGLE_SHEET_ID — ID таблиці з URL "
+                "(https://docs.google.com/spreadsheets/d/ТУТ_ВАШ_ID/edit)"
+            ) from None
+
+    if not WORKSHEET_NAME:
+        raise ValueError("Не задано WORKSHEET_NAME у змінних середовища")
+
+    # Відкриваємо потрібний аркуш (вкладку)
+    try:
+        sheet = spreadsheet.worksheet(WORKSHEET_NAME)
+        print(f"Підключено до аркуша: {WORKSHEET_NAME}")
+        return sheet
+    except gspread.WorksheetNotFound:
+        raise ValueError(
+            f"Аркуш '{WORKSHEET_NAME}' не знайдено в таблиці. "
+            "Перевірте назву аркуша у змінній WORKSHEET_NAME "
+            "(назва має збігатися з назвою вкладки внизу таблиці)."
+        ) from None
 
 def get_company_data_from_perplexity(raw_text):
     url = "https://api.perplexity.ai/chat/completions"
