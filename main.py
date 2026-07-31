@@ -6,7 +6,10 @@ from google.oauth2.service_account import Credentials
 import gspread
 
 # Налаштування доступу до Google Sheets
-SCOPES = ["https://www.spreadsheets.google.com/feeds", "https://www.googleapis.com/auth/drive"]
+# Використовуємо сучасні scopes Google Sheets API.
+# Застарілий "https://spreadsheets.google.com/feeds" викликає помилку
+# "No access token in response" при авторизації сервісного акаунта.
+SCOPES = ["https://www.googleapis.com/auth/spreadsheets", "https://www.googleapis.com/auth/drive"]
 
 # Змінні середовища (для Railway та локальної розробки)
 PERPLEXITY_API_KEY = os.getenv("PERPLEXITY_API_KEY")
