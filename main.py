@@ -33,8 +33,20 @@ def connect_sheet():
     # 1) Якщо задано GOOGLE_SHEET_ID — використовуємо його (найнадійніший спосіб)
     # 2) Інакше — шукаємо за назвою SPREADSHEET_NAME
     if GOOGLE_SHEET_ID:
-        spreadsheet = client.open_by_key(GOOGLE_SHEET_ID)
-        print(f"Підключено до таблиці за ID: {GOOGLE_SHEET_ID}")
+        try:
+            spreadsheet = client.open_by_key(GOOGLE_SHEET_ID)
+            print(f"Підключено до таблиці за ID: {GOOGLE_SHEET_ID}")
+        except (gspread.PermissionError, gspread.exceptions.APIError):
+            raise ValueError(
+                "Немає доступу до таблиці. Google повертає 403 (caller does not have permission).\n"
+                "Ймовірна причина: сервісний акаунт не доданий до таблиці як співавтор.\n"
+                "Рішення:\n"
+                "1) Відкрийте таблицю в Google Sheets\n"
+                "2) Натисніть кнопку 'Share / Поділитися' (вверху праворуч)\n"
+                "3) Вставте email сервісного акаунта з вашого GOOGLE_CREDENTIALS_JSON (поле 'client_email')\n"
+                "4) Виберіть роль 'Editor / Редактор' та натисніть 'Send / Надіслати'\n"
+                "5) Передеплойте на Railway"
+            ) from None
     else:
         if not SPREADSHEET_NAME:
             raise ValueError("Не задано SPREADSHEET_NAME або GOOGLE_SHEET_ID у змінних середовища")
